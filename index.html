@@ -1243,7 +1243,14 @@ window.S4.numeric = (() => {
     const pages={accueil:home,cours:course,sommaire:courseMenu,'le-cours':fullCourse,explorateur:atlas,atelier:()=>exercisePage(route.id),quiz:quizPage,lexique:lexicon,carnet,approfondir:extras,dst:dstPage,bilan:courseBilan};
     main.innerHTML=ready?(pages[route.page]||home)():accessPage();
     document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+route.page?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-    if(ready&&route.page==='lexique')lexList();
+    if(ready&&route.page==='lexique'){
+      lexList();
+      const entry=termById[route.id];
+      if(entry){
+        const trigger=Array.from(document.querySelectorAll('#lex-list [data-id]')).find(el=>el.dataset.id===entry.id);
+        if(trigger)trigger.click();
+      }
+    }
     if(scroll)window.scrollTo(0,0);
     if(ready&&route.page==='le-cours'&&route.id){const target=document.getElementById('notion-'+route.id);if(target){if(target.tagName==='DETAILS')target.open=true;target.scrollIntoView({block:'start'});target.querySelector('h2,summary')?.focus({preventScroll:true});}}
     else if(focusSelector)main.querySelector(focusSelector)?.focus({preventScroll:true});
@@ -1252,7 +1259,7 @@ window.S4.numeric = (() => {
     if(!e.target.matches('[data-access-form]'))return;e.preventDefault();e.stopImmediatePropagation();
     const fd=new FormData(e.target);const d=Object.fromEntries(['prenom','nom','promotion','studentId','email'].map(k=>[k,String(fd.get(k)||'').trim()]));d.email=d.email.toLowerCase();
     if(!validIdentity(d)){gateNotice='Vérifiez les cinq champs. L’adresse doit se terminer exactement par @edu.devinci.fr.';state.identity=d;state.identityValidated=false;save();render('h1');return;}
-    state.identity=d;state.identityValidated=true;gateNotice='';save();if(location.hash==='#carnet')render('h1');else{location.hash='#accueil';setRoute();render('h1',true);}
+    state.identity=d;state.identityValidated=true;gateNotice='';save();if(location.hash==='#carnet'||/^#(?:cours|le-cours|lexique)\/[a-z0-9-]+$/.test(location.hash))render('h1');else{location.hash='#accueil';setRoute();render('h1',true);}
   },true);
   document.addEventListener('click',e=>{
     if(e.target.closest('[data-export-new]')){const blob=new Blob([JSON.stringify({app:'emlv-app04-ratios',schema:3,exportedAt:new Date().toISOString(),data:state},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='carnet-ratios-'+(state.identity.studentId||'etudiant').replace(/[^a-z0-9_-]/gi,'-')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);importNotice='Carnet préparé pour le téléchargement.';const target=document.querySelector('#global-status')||document.querySelector('#carnet-status');if(target)target.textContent=importNotice;}
